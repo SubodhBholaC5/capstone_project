@@ -30,7 +30,7 @@ def create_app() -> FastAPI:
     """
     settings = load_settings()
     catalog = load_catalog(settings["catalog_path"])
-    history, volume_model = load_runtime(settings["history_path"])
+    history, volume_model = load_runtime(settings["history_path"], settings["model_artifact_path"])
     app = FastAPI(title="Price Pack Architecture Copilot", version="0.1.0")
 
     @app.get("/health")

@@ -1,6 +1,6 @@
 # Price Pack Architecture Copilot
 
-Streamlit UI backed by FastAPI. The regression forecast trains a scikit-learn linear model on labelled **synthetic monthly history** and estimates packs sold from five inputs: product, price, size, package, and demand index. Python calculates revenue, simulated profit, and margin. An optional LangGraph workflow uses the OpenAI Python SDK to interpret a question, call the simulator, and explain its output.
+Streamlit UI backed by FastAPI. Regression forecast loads a persisted scikit-learn pipeline trained on `datasets/price_volume_history_5000.xlsx`. It estimates packs sold from product, price, and demand index; Python calculates revenue, simulated profit, and margin. The included dataset is illustrative and does not establish real-world forecast accuracy. See [ML simulator documentation](docs/ml_simulator.md) for data checks, evaluation evidence, artifact metadata, assumptions, and limitations. An optional LangGraph workflow uses the OpenAI Python SDK to interpret a question, call the simulator, and explain its output.
 
 ## Run locally
 
@@ -59,7 +59,8 @@ Settings load from `.env`; process environment variables take precedence. Paths 
 
 | Variable | Purpose |
 | --- | --- |
-| `PPA_HISTORY_PATH` | Labelled CSV; defaults to `data/raw/price_volume_history.csv` |
+| `PPA_HISTORY_PATH` | Validated regression workbook; defaults to `datasets/price_volume_history_5000.xlsx` |
+| `PPA_MODEL_ARTIFACT_PATH` | Trusted fitted model; defaults to `models/price_volume_common_linear.joblib` |
 | `PPA_CATALOG_PATH` | Original JSON calibration; defaults to `configs/catalog.json` |
 | `PPA_API_URL` | FastAPI URL used by Streamlit |
 | `PPA_REQUEST_TIMEOUT_SECONDS` | UI request timeout |
@@ -69,7 +70,7 @@ Settings load from `.env`; process environment variables take precedence. Paths 
 | `PPA_LLM_TIMEOUT_SECONDS` | Timeout per LLM request |
 | `OPENAI_RESPONSES_URL`, `PPA_MAX_OUTPUT_TOKENS` | Original copilot endpoint settings |
 
-The tracked [history](data/raw/price_volume_history.csv) contains example labels (`units_sold`) plus unit cost and fixed monthly expenses. Cost fields support the financial formulas, not regression training. The baseline uses the middle observed price and nearest observed demand index for each product. Revenue is price times units; simulated profit is revenue minus unit cost times units and fixed monthly expenses; margin is profit divided by revenue. Taxes and inventory constraints are excluded. These synthetic observations are illustrative, not a validated causal demand forecast.
+The regression workbook contains `units_sold` labels and product financial inputs. Costs are used after prediction, not as demand model features. The baseline uses the middle distinct observed price and nearest observed demand index. Revenue is price times units; simulated profit is revenue minus variable costs and fixed monthly expenses; margin is profit divided by revenue. Taxes and inventory constraints are excluded. The original catalog-based elasticity simulator remains available for comparison routes.
 
 ## Source layout
 
@@ -78,17 +79,18 @@ src/price_pack_copilot/
   ui/             FastAPI routes and Streamlit interface
   simulator/      History validation, regression training, bounded forecast
   insight/        LangGraph tool workflow and OpenAI explanation
-  integration/    Startup loading and model fitting
+  integration/    Startup loading and artifact validation
   services/       Original elasticity comparison and copilot
   api.py          Compatibility import for the API entry point
   frontend.py     Compatibility Streamlit entry point
   config.py       Environment settings
   main.py         API launcher
-data/raw/price_volume_history.csv
+datasets/price_volume_history_5000.xlsx
+models/price_volume_common_linear.joblib
 tests/test_regression.py
 ```
 
-See [workflow notes](docs/regression_workflow.md) for the new data flow.
+See [ML simulator documentation](docs/ml_simulator.md) for the complete data, model, evaluation, persistence, and runtime workflow. The older [regression workflow notes](docs/regression_workflow.md) describe an earlier implementation and may not reflect the current artifact-backed runtime.
 
 ## Run checks
 
