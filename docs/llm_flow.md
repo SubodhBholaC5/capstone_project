@@ -1,5 +1,7 @@
 # LLM call and simulator flow
 
+![Price Pack Architecture Copilot workflow](workflow.svg)
+
 ```mermaid
 flowchart TD
     UI[Streamlit] --> API[FastAPI]

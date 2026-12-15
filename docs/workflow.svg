@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" role="img" aria-labelledby="title desc">
+  <title id="title">Price Pack Architecture Copilot workflow</title>
+  <desc id="desc">Three flows from Streamlit through FastAPI: deterministic price comparison, Ask AI through LiteLLM and LangGraph, and the separate OpenAI Responses API copilot route.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4 0 8Z" fill="#475569"/></marker>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#172033} .title{font-size:28px;font-weight:700}
+      .subtitle{font-size:16px;fill:#475569} .head{font-size:18px;font-weight:700}
+      .body{font-size:15px} .small{font-size:13px;fill:#475569}
+      .box{fill:#fff;stroke:#94a3b8;stroke-width:2;rx:12}
+      .blue{fill:#eaf2ff;stroke:#3973c6} .green{fill:#e9f7ef;stroke:#329064}
+      .purple{fill:#f1ecff;stroke:#8060bd} .amber{fill:#fff4dc;stroke:#bc8429}
+      .line{fill:none;stroke:#475569;stroke-width:2.3;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1200" height="780" fill="#f8fafc"/>
+  <text x="44" y="48" class="title">Price Pack Architecture Copilot</text>
+  <text x="44" y="76" class="subtitle">The model interprets and explains. Python validates inputs and calculates every financial result.</text>
+  <rect x="44" y="105" width="180" height="74" class="box blue"/>
+  <text x="134" y="136" text-anchor="middle" class="head">Planner</text>
+  <text x="134" y="158" text-anchor="middle" class="body">question or prices</text>
+  <rect x="290" y="105" width="180" height="74" class="box blue"/>
+  <text x="380" y="136" text-anchor="middle" class="head">Streamlit UI</text>
+  <text x="380" y="158" text-anchor="middle" class="body">inputs and results</text>
+  <rect x="536" y="105" width="180" height="74" class="box blue"/>
+  <text x="626" y="136" text-anchor="middle" class="head">FastAPI</text>
+  <text x="626" y="158" text-anchor="middle" class="body">routes and validation</text>
+  <path d="M224 142H290M470 142H536" class="line"/>
+  <text x="44" y="238" class="head">1. Compare prices — no LLM</text>
+  <rect x="44" y="258" width="245" height="92" class="box green"/>
+  <text x="166" y="288" text-anchor="middle" class="head">POST /scenarios/compare</text>
+  <text x="166" y="312" text-anchor="middle" class="body">two candidate prices</text>
+  <text x="166" y="333" text-anchor="middle" class="small">default preview: $9 and $15</text>
+  <rect x="353" y="258" width="275" height="92" class="box green"/>
+  <text x="490" y="288" text-anchor="middle" class="head">Elasticity simulator</text>
+  <text x="490" y="312" text-anchor="middle" class="body">catalog baseline and bounds</text>
+  <text x="490" y="333" text-anchor="middle" class="small">Python calculates units and money</text>
+  <rect x="692" y="258" width="440" height="92" class="box green"/>
+  <text x="912" y="288" text-anchor="middle" class="head">Comparison response</text>
+  <text x="912" y="312" text-anchor="middle" class="body">baseline, gains or losses, refusals</text>
+  <text x="912" y="333" text-anchor="middle" class="small">assumptions and computation time</text>
+  <path d="M289 304H353M628 304H692" class="line"/>
+  <text x="44" y="409" class="head">2. Ask AI — current Streamlit AI path</text>
+  <rect x="44" y="429" width="245" height="105" class="box purple"/>
+  <text x="166" y="459" text-anchor="middle" class="head">POST /workflow</text>
+  <text x="166" y="483" text-anchor="middle" class="body">question + recent history</text>
+  <text x="166" y="507" text-anchor="middle" class="small">LiteLLM / LangGraph</text>
+  <rect x="353" y="429" width="235" height="105" class="box purple"/>
+  <text x="470" y="459" text-anchor="middle" class="head">LLM call 1</text>
+  <text x="470" y="483" text-anchor="middle" class="body">extract one scenario</text>
+  <text x="470" y="507" text-anchor="middle" class="small">Pydantic validates inputs</text>
+  <rect x="652" y="429" width="235" height="105" class="box purple"/>
+  <text x="769" y="459" text-anchor="middle" class="head">Regression forecast</text>
+  <text x="769" y="483" text-anchor="middle" class="body">Python calculates results</text>
+  <text x="769" y="507" text-anchor="middle" class="small">trained synthetic history</text>
+  <rect x="951" y="429" width="181" height="105" class="box purple"/>
+  <text x="1041" y="459" text-anchor="middle" class="head">LLM call 2</text>
+  <text x="1041" y="483" text-anchor="middle" class="body">explain fixed result</text>
+  <text x="1041" y="507" text-anchor="middle" class="small">return to UI</text>
+  <path d="M289 481H353M588 481H652M887 481H951" class="line"/>
+  <text x="44" y="593" class="head">3. Separate API client path — OpenAI Responses API</text>
+  <rect x="44" y="613" width="245" height="105" class="box amber"/>
+  <text x="166" y="643" text-anchor="middle" class="head">POST /copilot</text>
+  <text x="166" y="667" text-anchor="middle" class="body">multi-price question</text>
+  <text x="166" y="691" text-anchor="middle" class="small">not used by Streamlit Ask AI</text>
+  <rect x="353" y="613" width="235" height="105" class="box amber"/>
+  <text x="470" y="643" text-anchor="middle" class="head">Responses call 1</text>
+  <text x="470" y="667" text-anchor="middle" class="body">function arguments</text>
+  <text x="470" y="691" text-anchor="middle" class="small">Pydantic validates prices</text>
+  <rect x="652" y="613" width="235" height="105" class="box amber"/>
+  <text x="769" y="643" text-anchor="middle" class="head">Elasticity simulator</text>
+  <text x="769" y="667" text-anchor="middle" class="body">Python comparison</text>
+  <text x="769" y="691" text-anchor="middle" class="small">tool output with call_id</text>
+  <rect x="951" y="613" width="181" height="105" class="box amber"/>
+  <text x="1041" y="643" text-anchor="middle" class="head">Responses call 2</text>
+  <text x="1041" y="667" text-anchor="middle" class="body">explanation</text>
+  <text x="1041" y="691" text-anchor="middle" class="small">return via API</text>
+  <path d="M289 665H353M588 665H652M887 665H951" class="line"/>
+  <text x="44" y="759" class="small">The two simulator paths use different synthetic calibrations and cost definitions.</text>
+</svg>
