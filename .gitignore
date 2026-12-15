@@ -206,6 +206,7 @@ cython_debug/
 tempCodeRunnerFile.py
 
 # Local business data stays outside version control.
+.venv_app/
 data/raw/*
 !data/raw/.gitkeep
 !data/raw/price_volume_history.csv

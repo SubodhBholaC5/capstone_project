@@ -4,9 +4,10 @@ Streamlit UI backed by FastAPI. The regression forecast trains a scikit-learn li
 
 ## Run locally
 
-From the repository root (`capstone_project`), install [uv](https://docs.astral.sh/uv/) and run:
+From the repository root (`capstone_project`), install [uv](https://docs.astral.sh/uv/) and run these commands in PowerShell. The dedicated `.venv_app` environment avoids conflicts with an existing `.venv`:
 
 ```powershell
+$env:UV_PROJECT_ENVIRONMENT = '.venv_app'
 uv sync --frozen
 ```
 
@@ -21,12 +22,14 @@ For AI insights, set `OPENAI_API_KEY` and `OPENAI_MODEL` in `.env` to a valid ke
 Start FastAPI in the first terminal:
 
 ```powershell
+$env:UV_PROJECT_ENVIRONMENT = '.venv_app'
 uv run python -m price_pack_copilot.main
 ```
 
 Start Streamlit in a second terminal, also from the repository root:
 
 ```powershell
+$env:UV_PROJECT_ENVIRONMENT = '.venv_app'
 uv run streamlit run src/price_pack_copilot/frontend.py
 ```
 
@@ -34,7 +37,7 @@ Open `http://localhost:8501`. The API is at `http://127.0.0.1:8000`, with intera
 
 ## Try the regression forecast
 
-In Streamlit, open **Regression forecast**. Select `demo_330ml_6pk`, enter a price of `10`, leave the demand index at `1.0`, and select **Forecast**. A zero volume override uses the model estimate; a positive override uses your assumed volume for the financial calculations. The cards show revenue, simulated profit, and margin against a historical baseline.
+In Streamlit, choose **Deterministic simulator** on the left. Select `demo_330ml_6pk`, enter a price of `10`, leave the demand index at `1.0`, and select **Run simulator**. A zero volume override uses the model estimate; a positive override uses your assumed volume for the financial calculations. The cards below show revenue, simulated profit, and margin against a historical baseline. The right-side **User Guide** groups key terms, assumptions and an example from [the UI guide](docs/simulator_ui_guide.md). Expand **How to read this simulator** below the panels for the model explanation.
 
 The API accepts the same five inputs. In PowerShell:
 
@@ -49,9 +52,9 @@ $body = @{
 Invoke-RestMethod -Uri 'http://127.0.0.1:8000/forecast' -Method Post -ContentType 'application/json' -Body $body
 ```
 
-`GET /forecast/products` lists supported products, pack attributes, and observed price and demand ranges. The forecast returns HTTP 422 for a product, pack, price, or demand outside those limits. With valid OpenAI configuration, use **Generate insight** or `POST /insights` with a question such as `For demo_330ml_6pk, size 330 ml, can_6 package, price 10 and demand index 1.0, what happens to sales and profit?`.
+`GET /forecast/products` lists supported products, pack attributes, and observed price and demand ranges. The forecast returns HTTP 422 for a product, pack, price, or demand outside those limits. With valid OpenAI configuration, choose **Ask AI** on the left or call `POST /insights` with a question such as `For demo_330ml_6pk, size 330 ml, can_6 package, price 10 and demand index 1.0, what happens to sales and profit?`.
 
-The original **Compare prices** and **Ask the copilot** tabs and their `/scenarios/compare` and `/copilot` endpoints remain available. They use the earlier fixed elasticity calculation.
+The original `/scenarios/compare` and `/copilot` endpoints remain available for API clients. They use the earlier fixed elasticity calculation.
 
 ## Configuration and data
 
