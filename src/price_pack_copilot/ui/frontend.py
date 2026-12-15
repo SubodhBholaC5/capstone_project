@@ -79,6 +79,12 @@ def _display_result(result: dict[str, Any], currency: str) -> None:
             st.caption(assumption)
 
 
+def _remember(user_text: str, conclusion: str) -> None:
+    history = st.session_state.get("workflow_history", [])
+    history.extend([{"role": "user", "content": user_text}, {"role": "assistant", "content": conclusion}])
+    st.session_state["workflow_history"] = history[-5:]
+
+
 def main() -> None:
     """Render two input modes, reference content and simulator results."""
     st.set_page_config(page_title="Price and Volume Simulator", layout="wide")
@@ -159,17 +165,30 @@ def main() -> None:
                         "assumed_units": assumed or None,
                     }
                     try:
-                        st.session_state["simulator_result"] = _request(
-                            "POST", "/forecast", settings["api_url"], settings["request_timeout"], payload
+                        outcome = _request(
+                            "POST",
+                            "/workflow",
+                            settings["api_url"],
+                            settings["request_timeout"],
+                            {
+                                "mode": "deterministic",
+                                "scenario": payload,
+                                "history": st.session_state.get("workflow_history", []),
+                            },
+                        )
+                        st.session_state["simulator_result"] = outcome
+                        _remember(
+                            f"Simulate {product_id} at price {price:g} and demand {demand:g}", outcome["conclusion"]
                         )
                         st.session_state.pop("ai_result", None)
                     except (httpx.HTTPError, ValueError) as error:
                         st.session_state.pop("simulator_result", None)
                         st.error(_error_message(error))
             else:
-                st.caption(
-                    "Ask about one supported product, price and demand level. AI requires server-side OpenAI settings."
-                )
+                st.caption("Ask about one supported product, price and demand level. AI requires a provider API key.")
+                for message in st.session_state.get("workflow_history", []):
+                    with st.chat_message(message["role"]):
+                        st.write(message["content"])
                 question = st.text_area(
                     "Your question",
                     placeholder="For demo_330ml_6pk at price 10 and demand index 1.0, what happens to profit?",
@@ -177,13 +196,19 @@ def main() -> None:
                 )
                 if st.button("Generate insight", disabled=not question.strip(), use_container_width=True):
                     try:
-                        st.session_state["ai_result"] = _request(
+                        outcome = _request(
                             "POST",
-                            "/insights",
+                            "/workflow",
                             settings["api_url"],
                             2 * settings["llm_timeout"],
-                            {"question": question},
+                            {
+                                "mode": "nlp",
+                                "question": question,
+                                "history": st.session_state.get("workflow_history", []),
+                            },
                         )
+                        st.session_state["ai_result"] = outcome
+                        _remember(question, outcome["conclusion"])
                         st.session_state.pop("simulator_result", None)
                     except (httpx.HTTPError, ValueError) as error:
                         st.session_state.pop("ai_result", None)
@@ -201,12 +226,14 @@ def main() -> None:
                 st.markdown("#### Example")
                 st.markdown(_guide_section(guide, "Example"))
     if mode == "Deterministic simulator" and "simulator_result" in st.session_state:
-        _display_result(st.session_state["simulator_result"], catalog["currency"])
+        outcome = st.session_state["simulator_result"]
+        _display_result(outcome["result"], catalog["currency"])
+        st.info(outcome["conclusion"])
     if mode == "Ask AI" and "ai_result" in st.session_state:
         insight = st.session_state["ai_result"]
         _display_result(insight["result"], catalog["currency"])
         st.subheader("AI explanation")
-        st.write(insight["explanation"])
+        st.write(insight["conclusion"])
     with st.container(border=True):
         with st.expander("How to read this simulator"):
             st.markdown(_guide_section(guide, "Model explanation"))

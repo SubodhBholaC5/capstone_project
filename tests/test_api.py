@@ -30,3 +30,22 @@ def test_empty_candidates_returns_422(client: TestClient) -> None:
 
 def test_unconfigured_copilot_returns_503(client: TestClient) -> None:
     assert client.post("/copilot", json={"question": "Compare prices"}).status_code == 503
+
+
+def test_workflow_deterministic_and_refusal(client: TestClient) -> None:
+    scenario = {
+        "product_id": "demo_330ml_6pk",
+        "price": 10,
+        "size_ml": 330,
+        "package_type": "can_6",
+        "demand_index": 1.0,
+    }
+    response = client.post("/workflow", json={"mode": "deterministic", "scenario": scenario})
+    assert response.status_code == 200
+    assert response.json()["result"]["units"] > 0
+    scenario["price"] = 20
+    assert client.post("/workflow", json={"mode": "deterministic", "scenario": scenario}).status_code == 422
+
+
+def test_workflow_nlp_requires_configuration(client: TestClient) -> None:
+    assert client.post("/workflow", json={"mode": "nlp", "question": "What if price is 10?"}).status_code == 503

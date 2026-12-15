@@ -210,6 +210,7 @@ tempCodeRunnerFile.py
 data/raw/*
 !data/raw/.gitkeep
 !data/raw/price_volume_history.csv
+!data/raw/price_volume_history_5000.csv
 data/processed/*
 !data/processed/.gitkeep
 

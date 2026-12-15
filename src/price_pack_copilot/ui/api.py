@@ -1,13 +1,15 @@
 """FastAPI application factory and serving boundary."""
 
 import logging
+import os
+from functools import partial
 
 import httpx
 from fastapi import FastAPI, HTTPException
-from openai import OpenAI, OpenAIError
+from openai import OpenAIError
 
 from price_pack_copilot.config import load_settings
-from price_pack_copilot.insight.workflow import answer_with_workflow
+from price_pack_copilot.insight.workflow import WorkflowRequest, WorkflowResponse, load_prompts, run_workflow
 from price_pack_copilot.integration.runtime import load_runtime
 from price_pack_copilot.models import Catalog, Comparison, ComparisonRequest, CopilotRequest, CopilotResponse
 from price_pack_copilot.services.catalog import load_catalog
@@ -31,6 +33,7 @@ def create_app() -> FastAPI:
     settings = load_settings()
     catalog = load_catalog(settings["catalog_path"])
     history, volume_model = load_runtime(settings["history_path"])
+    prompts = load_prompts(settings["prompt_path"])
     app = FastAPI(title="Price Pack Architecture Copilot", version="0.1.0")
 
     @app.get("/health")
@@ -69,21 +72,36 @@ def create_app() -> FastAPI:
             )
         return products
 
-    @app.post("/insights")
-    def generate_insight(request: CopilotRequest) -> dict[str, object]:
-        """Run the LangGraph interpretation, simulation and explanation workflow."""
-        if not settings["openai_api_key"] or not settings["openai_model"]:
-            raise HTTPException(status_code=503, detail="Set OPENAI_API_KEY and OPENAI_MODEL")
+    @app.post("/workflow", response_model=WorkflowResponse)
+    def execute_workflow(request: WorkflowRequest) -> WorkflowResponse:
+        """Run a deterministic or LiteLLM scenario workflow."""
+        provider = settings["llm_model"].split("/", 1)[0]
+        key_name = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}.get(provider)
+        if request.mode == "nlp" and (not settings["llm_model"] or (key_name and not os.getenv(key_name))):
+            raise HTTPException(status_code=503, detail="Configure PPA_LLM_MODEL and its provider API key")
         try:
-            with OpenAI(api_key=settings["openai_api_key"], timeout=settings["llm_timeout"]) as client:
-                return dict(
-                    answer_with_workflow(request.question, history, volume_model, client, settings["openai_model"])
+            if request.mode == "nlp":
+                from litellm import completion as provider_completion
+
+                return run_workflow(
+                    request,
+                    history,
+                    volume_model,
+                    prompts,
+                    settings["llm_model"],
+                    partial(provider_completion, timeout=settings["llm_timeout"]),
                 )
+            return run_workflow(request, history, volume_model, prompts)
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
-        except OpenAIError as error:
-            logger.warning("Insight provider failed: %s", type(error).__name__)
+        except (OpenAIError, RuntimeError) as error:
+            logger.warning("Workflow provider failed: %s", type(error).__name__)
             raise HTTPException(status_code=502, detail="Language provider failed") from error
+
+    @app.post("/insights", response_model=WorkflowResponse)
+    def generate_insight(request: CopilotRequest) -> WorkflowResponse:
+        """Accept one natural language turn through the compatibility route."""
+        return execute_workflow(WorkflowRequest(mode="nlp", question=request.question))
 
     @app.post("/scenarios/compare", response_model=Comparison)
     def compare(request: ComparisonRequest) -> Comparison:

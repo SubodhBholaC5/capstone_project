@@ -8,7 +8,7 @@ from price_pack_copilot.simulator.regression import load_history, train_volume_m
 
 @pytest.fixture
 def trained_history():
-    history = load_history(Path("data/raw/price_volume_history.csv"))
+    history = load_history(Path("data/raw/price_volume_history_5000.csv"))
     return history, train_volume_model(history)
 
 
@@ -19,7 +19,7 @@ def test_forecast_calculates_money_from_predicted_units(trained_history):
         history,
         model,
     )
-    assert result.model_estimated_units == pytest.approx(9900, abs=50)
+    assert result.model_estimated_units == pytest.approx(10000, abs=50)
     assert result.revenue == pytest.approx(result.price * result.units)
     assert result.simulated_profit == pytest.approx(result.revenue - result.total_cost)
 

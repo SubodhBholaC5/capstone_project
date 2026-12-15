@@ -52,8 +52,8 @@ def test_ui_shows_two_modes_reference_and_forecast(catalog: Catalog, monkeypatch
         body: Any = catalog.model_dump(mode="json")
         if path == "/forecast/products":
             body = product_metadata
-        if path == "/forecast":
-            body = forecast_result
+        if path == "/workflow":
+            body = {"mode": "deterministic", "result": forecast_result, "conclusion": "Synthetic estimate."}
         return httpx.Response(200, json=body, request=httpx.Request(method, f"http://test{path}"))
 
     monkeypatch.setattr(httpx.Client, "request", respond)

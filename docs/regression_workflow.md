@@ -4,15 +4,15 @@
 
 - `ui/`: FastAPI and Streamlit. Root `api.py` and `frontend.py` remain compatibility entry points.
 - `simulator/`: CSV validation, scikit-learn linear regression and bounded financial forecasts.
-- `insight/`: LangGraph interpretation → simulator function → explanation using the OpenAI Python SDK.
+- `insight/`: LangGraph interpretation → simulator function → explanation using LiteLLM.
 - `integration/`: loads history and trains the model once during API startup.
 - `services/`: original elasticity comparison and copilot endpoints remain available for existing clients.
 
 ## Dataset and behavior
 
-`data/raw/price_volume_history.csv` contains **synthetic illustrative** monthly observations. The five model inputs are product ID, price, size in ml, package type, and demand index. The label is units sold. Unit cost and fixed monthly expenses support the financial calculations; they are not model features.
+`data/raw/price_volume_history_5000.csv` contains **5,000 synthetic illustrative** monthly observations. The five model inputs are product ID, price, size in ml, package type, and demand index. The label is units sold. Unit cost and fixed monthly expenses support the financial calculations; they are not model features.
 
-The API fits the regression at startup. `GET /forecast/products` exposes supported products and observed ranges. `POST /forecast` returns predicted or user assumed volume, revenue, simulated profit, margin and baseline changes. Unsupported product, size, package, price or demand is rejected with HTTP 422. `POST /insights` takes a natural language question and uses LangGraph to invoke the same forecast function before requesting an explanation. It requires `OPENAI_API_KEY` and `OPENAI_MODEL`.
+The API fits the regression at startup. `GET /forecast/products` exposes supported products and observed ranges. `POST /forecast` returns predicted or user assumed volume, revenue, simulated profit, margin and baseline changes. Unsupported product, size, package, price or demand is rejected with HTTP 422. `POST /workflow` accepts deterministic or natural language input; the latter requires `PPA_LLM_MODEL` and the selected provider's API key.
 
 Baseline uses the middle observed product price and the nearest observed demand index. Costs are fixed per product. Taxes and inventory constraints are excluded. These synthetic observations are not a validated causal price response model.
 

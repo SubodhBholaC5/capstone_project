@@ -1,7 +1,7 @@
 """Bounded price scenarios and financial outputs."""
 
 import pandas as pd
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sklearn.pipeline import Pipeline
 
 from price_pack_copilot.simulator.regression import FEATURES
@@ -9,6 +9,8 @@ from price_pack_copilot.simulator.regression import FEATURES
 
 class ForecastRequest(BaseModel):
     """Five editable model features and optional volume assumption."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     product_id: str
     price: float = Field(gt=0)
@@ -20,6 +22,8 @@ class ForecastRequest(BaseModel):
 
 class ForecastResult(BaseModel):
     """Model prediction, selected volume and calculated money measures."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     product_id: str
     price: float
