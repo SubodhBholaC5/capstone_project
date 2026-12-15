@@ -43,6 +43,12 @@ def test_workflow_deterministic_and_refusal(client: TestClient) -> None:
     response = client.post("/workflow", json={"mode": "deterministic", "scenario": scenario})
     assert response.status_code == 200
     assert response.json()["result"]["units"] > 0
+    baseline = next(
+        row for row in client.get("/forecast/products").json() if row["product_id"] == scenario["product_id"]
+    )
+    result = response.json()["result"]
+    assert result["baseline_revenue"] == baseline["baseline_revenue"]
+    assert result["baseline_profit"] == baseline["baseline_profit"]
     scenario["price"] = 20
     assert client.post("/workflow", json={"mode": "deterministic", "scenario": scenario}).status_code == 422
 

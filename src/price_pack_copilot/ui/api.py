@@ -10,12 +10,12 @@ from openai import OpenAIError
 
 from price_pack_copilot.config import load_settings
 from price_pack_copilot.insight.workflow import WorkflowRequest, WorkflowResponse, load_prompts, run_workflow
-from price_pack_copilot.integration.runtime import load_runtime
 from price_pack_copilot.models import Catalog, Comparison, ComparisonRequest, CopilotRequest, CopilotResponse
 from price_pack_copilot.services.catalog import load_catalog
 from price_pack_copilot.services.copilot import answer_question
 from price_pack_copilot.services.simulator import compare_scenarios
-from price_pack_copilot.simulator.forecast import ForecastRequest, ForecastResult, forecast
+from price_pack_copilot.simulator.forecast import ForecastRequest, ForecastResult, baseline_price_for_product, forecast
+from price_pack_copilot.simulator.regression import load_history, train_volume_model
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +32,8 @@ def create_app() -> FastAPI:
     """
     settings = load_settings()
     catalog = load_catalog(settings["catalog_path"])
-    history, volume_model = load_runtime(settings["history_path"])
+    history = load_history(settings["history_path"])
+    volume_model = train_volume_model(history)
     prompts = load_prompts(settings["prompt_path"])
     app = FastAPI(title="Price Pack Architecture Copilot", version="0.1.0")
 
@@ -59,6 +60,14 @@ def create_app() -> FastAPI:
         """Expose historical product attributes and observed input bounds."""
         products: list[dict[str, object]] = []
         for product_id, rows in history.groupby("product_id"):
+            baseline_price = baseline_price_for_product(rows)
+            candidates = rows.loc[rows["price"] == baseline_price]
+            baseline = candidates.loc[(candidates["demand_index"] - 1.0).abs().idxmin()]
+            baseline_units = float(baseline["units_sold"])
+            baseline_revenue = baseline_price * baseline_units
+            baseline_profit = (baseline_price - float(baseline["unit_cost"])) * baseline_units - float(
+                baseline["fixed_monthly_expenses"]
+            )
             products.append(
                 {
                     "product_id": str(product_id),
@@ -68,6 +77,11 @@ def create_app() -> FastAPI:
                     "max_price": float(rows["price"].max()),
                     "min_demand": float(rows["demand_index"].min()),
                     "max_demand": float(rows["demand_index"].max()),
+                    "baseline_price": baseline_price,
+                    "baseline_units": baseline_units,
+                    "baseline_revenue": baseline_revenue,
+                    "baseline_profit": baseline_profit,
+                    "baseline_margin_pct": 100 * baseline_profit / baseline_revenue,
                 }
             )
         return products

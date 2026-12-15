@@ -45,6 +45,8 @@ def test_tool_roundtrip_executes_python_and_returns_all_outputs(
         assert output["scenarios"][0]["gross_profit_delta"] < 0
         assert output["assumptions"]
         assert payload["tool_choice"] == "none"
+        assert payload["input"][0]["role"] == "user"
+        assert payload["input"][1]["type"] == "function_call"
         return httpx.Response(
             200,
             json={

@@ -43,6 +43,14 @@ class ForecastResult(BaseModel):
     assumptions: list[str]
 
 
+def baseline_price_for_product(product: pd.DataFrame) -> float:
+    """Use $10 when observed for the product, otherwise its middle observed price."""
+    prices = sorted(product["price"].unique())
+    if float(prices[0]) <= 10.0 <= float(prices[-1]):
+        return 10.0
+    return float(prices[len(prices) // 2])
+
+
 def forecast(request: ForecastRequest, history: pd.DataFrame, model: Pipeline) -> ForecastResult:
     """Reject unsupported inputs and calculate outcomes from fitted demand."""
     product = history.loc[history["product_id"] == request.product_id]
@@ -61,8 +69,7 @@ def forecast(request: ForecastRequest, history: pd.DataFrame, model: Pipeline) -
         raise ValueError("Predicted volume must be positive")
     unit_cost = float(product["unit_cost"].iloc[0])
     fixed_cost = float(product["fixed_monthly_expenses"].iloc[0])
-    reference_prices = sorted(product["price"].unique())
-    reference_price = float(reference_prices[len(reference_prices) // 2])
+    reference_price = baseline_price_for_product(product)
     reference_candidates = product.loc[product["price"] == reference_price]
     reference = reference_candidates.loc[(reference_candidates["demand_index"] - request.demand_index).abs().idxmin()]
     baseline_price = float(reference["price"])

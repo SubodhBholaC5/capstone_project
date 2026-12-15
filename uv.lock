@@ -2183,6 +2183,7 @@ dependencies = [
     { name = "pyyaml" },
     { name = "scikit-learn" },
     { name = "streamlit" },
+    { name = "truststore" },
     { name = "uvicorn" },
 ]
 
@@ -2208,6 +2209,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6,<7" },
     { name = "scikit-learn", specifier = ">=1.5,<2" },
     { name = "streamlit", specifier = ">=1.40,<2" },
+    { name = "truststore", specifier = ">=0.10,<1" },
     { name = "uvicorn", specifier = ">=0.30,<1" },
 ]
 

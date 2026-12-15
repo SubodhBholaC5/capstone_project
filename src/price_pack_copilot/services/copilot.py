@@ -68,6 +68,7 @@ def answer_question(question: str, catalog: Catalog, settings: Settings) -> Copi
         messages.append(
             {"type": "function_call_output", "call_id": call["call_id"], "output": comparison.model_dump_json()}
         )
+        payload["input"] = messages
         payload["tool_choice"] = "none"
         response = client.post(settings["responses_url"], json=payload)
         response.raise_for_status()

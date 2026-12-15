@@ -5,7 +5,7 @@
 - `ui/`: FastAPI and Streamlit. Root `api.py` and `frontend.py` remain compatibility entry points.
 - `simulator/`: CSV validation, scikit-learn linear regression and bounded financial forecasts.
 - `insight/`: LangGraph interpretation → simulator function → explanation using LiteLLM.
-- `integration/`: loads history and trains the model once during API startup.
+- `ui/api.py`: loads history and trains the model once during API startup.
 - `services/`: original elasticity comparison and copilot endpoints remain available for existing clients.
 
 ## Dataset and behavior
@@ -22,4 +22,4 @@ Use `uv sync`, then start the API with `uv run python -m price_pack_copilot.main
 
 ## What changed
 
-No source notebook cells were converted. The previous fixed elasticity simulator remains in `services/simulator.py`; the new labelled CSV is loaded by `simulator/regression.py`, trained in `integration/runtime.py`, and used for inference in `simulator/forecast.py`. The new AI workflow is `insight/workflow.py`.
+No source notebook cells were converted. The previous fixed elasticity simulator remains in `services/simulator.py`; the new labelled CSV is loaded and trained by `simulator/regression.py` during API startup, then used for inference in `simulator/forecast.py`. The AI workflow is `insight/workflow.py`.

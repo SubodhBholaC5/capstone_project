@@ -70,6 +70,10 @@ def _display_result(result: dict[str, Any], currency: str) -> None:
         f"{currency} {result['profit_change']:+,.2f}",
     )
     margin.metric("Margin", f"{result['margin_pct']:.2f}%", f"{result['margin_change_pp']:+.2f} pp")
+    baseline_revenue, baseline_profit, baseline_margin = st.columns(3)
+    baseline_revenue.metric("Baseline revenue", f"{currency} {result['baseline_revenue']:,.2f}")
+    baseline_profit.metric("Baseline profit", f"{currency} {result['baseline_profit']:,.2f}")
+    baseline_margin.metric("Baseline margin", f"{result['baseline_margin_pct']:.2f}%")
     with st.expander("Baseline and calculation details"):
         st.write(f"Baseline revenue: {currency} {result['baseline_revenue']:,.2f}")
         st.write(f"Baseline profit: {currency} {result['baseline_profit']:,.2f}")
@@ -77,6 +81,44 @@ def _display_result(result: dict[str, Any], currency: str) -> None:
         st.write(f"Scenario total cost: {currency} {result['total_cost']:,.2f}")
         for assumption in result["assumptions"]:
             st.caption(assumption)
+
+
+def _display_comparison(comparison: dict[str, Any]) -> None:
+    """Show all candidate outcomes beside their fixed-pack baselines."""
+    st.subheader("Price comparison")
+    baselines = {row["product_id"]: row for row in comparison["baselines"]}
+    for candidate in comparison["scenarios"]:
+        baseline = baselines[candidate["product_id"]]
+        with st.container(border=True):
+            st.markdown(f"#### {candidate['label']} · {candidate['product_id']}")
+            if candidate["status"] == "refused":
+                st.warning(candidate["reason"])
+                continue
+            st.write(
+                f"Price: {comparison['currency']} {candidate['price']:,.2f} · Baseline: {comparison['currency']} {baseline['price']:,.2f}"
+            )
+            units, revenue, profit, margin = st.columns(4)
+            units.metric(
+                "Monthly packs", f"{candidate['units']:,.0f}", f"{candidate['units'] - baseline['units']:+,.0f}"
+            )
+            revenue.metric(
+                "Revenue",
+                f"{comparison['currency']} {candidate['revenue']:,.2f}",
+                f"{comparison['currency']} {candidate['revenue'] - baseline['revenue']:+,.2f}",
+            )
+            profit.metric(
+                "Gross profit",
+                f"{comparison['currency']} {candidate['gross_profit']:,.2f}",
+                f"{comparison['currency']} {candidate['gross_profit_delta']:+,.2f}",
+            )
+            margin.metric(
+                "Margin",
+                f"{candidate['margin_pct']:.2f}%",
+                f"{candidate['margin_pct'] - baseline['margin_pct']:+.2f} pp",
+            )
+    st.caption(f"Simulator time: {comparison['elapsed_ms']:.2f} ms · Budget exceeded: {comparison['budget_exceeded']}")
+    with st.expander("Comparison assumptions"):
+        st.markdown("\n".join(f"- {assumption}" for assumption in comparison["assumptions"]))
 
 
 def _remember(user_text: str, conclusion: str) -> None:
@@ -92,97 +134,52 @@ def main() -> None:
     settings = load_settings()
     st.title("Price and Volume Simulator")
     st.markdown(
-        "<p style='color:white'>Explore one monthly price scenario using synthetic historical data.</p>",
-        unsafe_allow_html=True,
+        "<p style='color:white'>Compare price scenarios using synthetic calibration data.</p>", unsafe_allow_html=True
     )
     guide = GUIDE_PATH.read_text(encoding="utf-8")
     try:
         catalog = _request("GET", "/catalog", settings["api_url"], settings["request_timeout"])
-        product_rows = _request("GET", "/forecast/products", settings["api_url"], settings["request_timeout"])
-        if not isinstance(product_rows, list):
-            raise ValueError("Product metadata is unavailable")
     except (httpx.HTTPError, ValueError) as error:
         st.error(f"Cannot load calibration. {_error_message(error)}")
         return
-    products = {row["product_id"]: row for row in product_rows}
     names = {row["product_id"]: row["name"] for row in catalog["products"]}
     left, right = st.columns([1.65, 1], gap="medium", vertical_alignment="top")
     with left:
         with st.container(height=650, border=True):
-            st.markdown("<h3 style='text-align:center'>Explore a scenario</h3>", unsafe_allow_html=True)
+            st.markdown("<h3 style='text-align:center'>Compare price scenarios</h3>", unsafe_allow_html=True)
             mode = st.radio(
                 "Choose how to explore",
-                ["Deterministic simulator", "Ask AI"],
+                ["Compare prices", "Ask AI"],
                 horizontal=True,
                 label_visibility="collapsed",
                 key="input_mode",
             )
-            if mode == "Deterministic simulator":
-                with st.form("simulator_form"):
-                    product_id = st.selectbox(
-                        "Product",
-                        list(products),
-                        format_func=lambda value: names.get(value, value),
-                        help="The historical product whose monthly sales you want to estimate.",
+            if mode == "Compare prices":
+                st.caption("Compare two prices for one fixed pack. This view uses the catalog elasticity calibration.")
+                with st.form("comparison_form"):
+                    comparison_product = st.selectbox(
+                        "Product to compare", list(names), format_func=lambda value: names[value]
                     )
-                    selected = products[product_id]
-                    st.caption(f"Pack: {selected['size_ml']} ml · {selected['package_type']}")
-                    price_column, demand_column = st.columns(2, gap="medium")
-                    with price_column:
-                        price = st.number_input(
-                            "New price per pack",
-                            min_value=float(selected["min_price"]),
-                            max_value=float(selected["max_price"]),
-                            value=float(selected["min_price"]),
-                            help="Selling price to test, within the observed range.",
-                        )
-                    with demand_column:
-                        demand = st.number_input(
-                            "Demand index",
-                            min_value=float(selected["min_demand"]),
-                            max_value=float(selected["max_demand"]),
-                            value=1.0,
-                            help="1.0 is typical demand; above 1.0 is stronger, below is weaker.",
-                        )
-                    st.caption(
-                        "Price is the proposed selling price. Demand index represents monthly market conditions (1.0 = typical)."
-                    )
-                    assumed = st.number_input(
-                        "Monthly volume override",
-                        min_value=0.0,
-                        value=0.0,
-                        help="Leave at 0 for the model estimate; enter a positive number for your own assumption.",
-                    )
-                    st.caption("Leave volume at 0 to use the model estimate.")
-                    submitted = st.form_submit_button("Run simulator", use_container_width=True)
-                if submitted:
-                    payload = {
-                        "product_id": product_id,
-                        "price": price,
-                        "size_ml": selected["size_ml"],
-                        "package_type": selected["package_type"],
-                        "demand_index": demand,
-                        "assumed_units": assumed or None,
-                    }
+                    comparison_columns = st.columns(2)
+                    first_price = comparison_columns[0].number_input("First price", min_value=0.01, value=9.0)
+                    second_price = comparison_columns[1].number_input("Second price", min_value=0.01, value=15.0)
+                    compare_submitted = st.form_submit_button("Compare prices", use_container_width=True)
+                if compare_submitted or "comparison_result" not in st.session_state:
                     try:
-                        outcome = _request(
+                        st.session_state["comparison_result"] = _request(
                             "POST",
-                            "/workflow",
+                            "/scenarios/compare",
                             settings["api_url"],
                             settings["request_timeout"],
                             {
-                                "mode": "deterministic",
-                                "scenario": payload,
-                                "history": st.session_state.get("workflow_history", []),
+                                "scenarios": [
+                                    {"label": "First price", "product_id": comparison_product, "price": first_price},
+                                    {"label": "Second price", "product_id": comparison_product, "price": second_price},
+                                ]
                             },
                         )
-                        st.session_state["simulator_result"] = outcome
-                        _remember(
-                            f"Simulate {product_id} at price {price:g} and demand {demand:g}", outcome["conclusion"]
-                        )
-                        st.session_state.pop("ai_result", None)
                     except (httpx.HTTPError, ValueError) as error:
-                        st.session_state.pop("simulator_result", None)
+                        st.session_state.pop("comparison_result", None)
                         st.error(_error_message(error))
             else:
                 st.caption("Ask about one supported product, price and demand level. AI requires a provider API key.")
@@ -209,7 +206,6 @@ def main() -> None:
                         )
                         st.session_state["ai_result"] = outcome
                         _remember(question, outcome["conclusion"])
-                        st.session_state.pop("simulator_result", None)
                     except (httpx.HTTPError, ValueError) as error:
                         st.session_state.pop("ai_result", None)
                         st.error(_error_message(error))
@@ -225,15 +221,14 @@ def main() -> None:
             with st.container(border=True):
                 st.markdown("#### Example")
                 st.markdown(_guide_section(guide, "Example"))
-    if mode == "Deterministic simulator" and "simulator_result" in st.session_state:
-        outcome = st.session_state["simulator_result"]
-        _display_result(outcome["result"], catalog["currency"])
-        st.info(outcome["conclusion"])
     if mode == "Ask AI" and "ai_result" in st.session_state:
         insight = st.session_state["ai_result"]
         _display_result(insight["result"], catalog["currency"])
         st.subheader("AI explanation")
         st.write(insight["conclusion"])
+    if mode == "Compare prices" and "comparison_result" in st.session_state:
+        with st.container(border=True):
+            _display_comparison(st.session_state["comparison_result"])
     with st.container(border=True):
         with st.expander("How to read this simulator"):
             st.markdown(_guide_section(guide, "Model explanation"))

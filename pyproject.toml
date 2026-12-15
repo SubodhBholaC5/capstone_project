@@ -16,6 +16,7 @@ dependencies = [
   "openai>=2,<3",
   "langgraph>=1,<2",
   "litellm>=1.70,<2",
+  "truststore>=0.10,<1",
   "pyyaml>=6,<7",
 ]
 

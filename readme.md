@@ -37,7 +37,7 @@ Open `http://localhost:8501`. The API is at `http://127.0.0.1:8000`, with intera
 
 ## Try the regression forecast
 
-In Streamlit, choose **Deterministic simulator** on the left. Select `demo_330ml_6pk`, enter a price of `10`, leave the demand index at `1.0`, and select **Run simulator**. A zero volume override uses the model estimate; a positive override uses your assumed volume for the financial calculations. The cards below show revenue, simulated profit, and margin against a historical baseline. The right-side **User Guide** groups key terms, assumptions and an example from [the UI guide](docs/simulator_ui_guide.md). Expand **How to read this simulator** below the panels for the model explanation.
+Streamlit opens on **Compare prices** with a preview of $9 and $15 for the first product. Change the product or either price, then select **Compare prices** to see candidate results, including losses and refusals, beside the catalog elasticity baseline. The single-scenario regression forecast remains available through the API and the AI workflow.
 
 The API accepts the same five inputs. In PowerShell:
 
@@ -54,7 +54,7 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8000/forecast' -Method Post -ContentTyp
 
 `GET /forecast/products` lists supported products, pack attributes, and observed price and demand ranges. The forecast returns HTTP 422 for a product, pack, price, or demand outside those limits. With a configured LiteLLM provider, choose **Ask AI** on the left or call `POST /workflow` in NLP mode with a question such as `For demo_330ml_6pk, size 330 ml, can_6 package, price 10 and demand index 1.0, what happens to sales and profit?`.
 
-`POST /workflow` accepts a validated scenario or a natural language question. The NLP route extracts intent and attributes with LiteLLM tool calling, then runs the same simulator and returns a fixed result and conclusion. Streamlit retains up to five prior chat messages. A Claude web subscription token may not be an Anthropic API key. The original `/scenarios/compare` and `/copilot` endpoints remain available for API clients.
+`POST /workflow` accepts a validated scenario or a natural language question. The NLP route extracts intent and attributes with LiteLLM tool calling, then runs the regression simulator and returns a fixed result and conclusion. Streamlit retains up to five prior chat messages. `/scenarios/compare` provides deterministic catalog elasticity comparisons; `/copilot` uses the OpenAI Responses API to interpret a comparison question and explain the Python result. See [LLM call flow](docs/llm_flow.md) for the call sequence and process diagram.
 
 ## Configuration and data
 
@@ -83,7 +83,6 @@ src/price_pack_copilot/
   ui/             FastAPI routes and Streamlit interface
   simulator/      History validation, regression training, bounded forecast
   insight/        LangGraph tool workflow and OpenAI explanation
-  integration/    Startup loading and model fitting
   services/       Original elasticity comparison and copilot
   api.py          Compatibility import for the API entry point
   frontend.py     Compatibility Streamlit entry point
@@ -93,7 +92,7 @@ data/raw/price_volume_history_5000.csv
 tests/test_regression.py
 ```
 
-See [workflow notes](docs/regression_workflow.md) for the new data flow.
+See [LLM call flow](docs/llm_flow.md) for the component diagram and provider call sequence.
 
 ## Run checks
 
