@@ -21,6 +21,7 @@ class Settings(TypedDict):
     llm_timeout: float
     max_output_tokens: int
     history_path: Path
+    model_artifact_path: Path
 
 
 def load_settings(env_file: str | Path = ".env") -> Settings:
@@ -47,7 +48,8 @@ def load_settings(env_file: str | Path = ".env") -> Settings:
         responses_url=os.getenv("OPENAI_RESPONSES_URL", "https://api.openai.com/v1/responses"),
         llm_timeout=float(os.getenv("PPA_LLM_TIMEOUT_SECONDS", "30")),
         max_output_tokens=int(os.getenv("PPA_MAX_OUTPUT_TOKENS", "2000")),
-        history_path=Path(os.getenv("PPA_HISTORY_PATH", "data/raw/price_volume_history.csv")),
+        history_path=Path(os.getenv("PPA_HISTORY_PATH", "datasets/price_volume_history_5000.xlsx")),
+        model_artifact_path=Path(os.getenv("PPA_MODEL_ARTIFACT_PATH", "models/price_volume_common_linear.joblib")),
     )
     for value in (
         settings["request_timeout"],

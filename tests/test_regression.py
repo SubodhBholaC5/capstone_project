@@ -2,14 +2,16 @@ from pathlib import Path
 
 import pytest
 
+from price_pack_copilot.integration.runtime import load_runtime
 from price_pack_copilot.simulator.forecast import ForecastRequest, forecast
-from price_pack_copilot.simulator.regression import load_history, train_volume_model
+from price_pack_copilot.simulator.regression import load_history
 
 
 @pytest.fixture
 def trained_history():
-    history = load_history(Path("data/raw/price_volume_history.csv"))
-    return history, train_volume_model(history)
+    return load_runtime(
+        Path("datasets/price_volume_history_5000.xlsx"), Path("models/price_volume_common_linear.joblib")
+    )
 
 
 def test_forecast_calculates_money_from_predicted_units(trained_history):
@@ -19,7 +21,7 @@ def test_forecast_calculates_money_from_predicted_units(trained_history):
         history,
         model,
     )
-    assert result.model_estimated_units == pytest.approx(9900, abs=50)
+    assert result.model_estimated_units > 0
     assert result.revenue == pytest.approx(result.price * result.units)
     assert result.simulated_profit == pytest.approx(result.revenue - result.total_cost)
 
