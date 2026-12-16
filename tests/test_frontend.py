@@ -84,22 +84,20 @@ def test_ui_previews_price_comparison(catalog: Catalog, monkeypatch: pytest.Monk
                 "margin_pct": 33.33,
                 "gross_profit_delta": -7000,
             }
-            refused = {
+            winning = {
                 **baseline,
                 "label": "Second price",
-                "price": 20,
-                "status": "refused",
-                "reason": "Price outside supported interval",
-                "units": None,
-                "revenue": None,
-                "gross_profit": None,
-                "margin_pct": None,
-                "gross_profit_delta": None,
+                "price": 11,
+                "units": 9000,
+                "revenue": 99000,
+                "gross_profit": 45000,
+                "margin_pct": 45.45,
+                "gross_profit_delta": 5000,
             }
             body = {
                 "currency": "USD",
                 "baselines": [baseline],
-                "scenarios": [losing, refused],
+                "scenarios": [losing, winning],
                 "elapsed_ms": 1.0,
                 "budget_exceeded": False,
                 "assumptions": ["Synthetic data"],
@@ -118,8 +116,8 @@ def test_ui_previews_price_comparison(catalog: Catalog, monkeypatch: pytest.Monk
     assert any(item.label == "How to read this simulator" for item in app.expander)
     assert any("linear regression" in item.value for item in app.markdown)
     assert [row["price"] for row in comparison_payloads[0]["scenarios"]] == [9.0, 15.0]
-    assert len(app.metric) == 4
+    assert len(app.metric) == 8
     assert not app.exception
     assert any("Price comparison" in item.value for item in app.subheader)
-    assert any("Price outside supported interval" in item.value for item in app.warning)
+    assert not app.warning
     assert any("- Synthetic data" in item.value for item in app.markdown)

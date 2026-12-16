@@ -8,7 +8,7 @@ def test_health_and_catalog(client: TestClient) -> None:
 
 def test_compare_returns_refusal_without_projection(client: TestClient) -> None:
     response = client.post(
-        "/scenarios/compare", json={"scenarios": [{"label": "High", "product_id": "demo_330ml_6pk", "price": 20}]}
+        "/scenarios/compare", json={"scenarios": [{"label": "High", "product_id": "demo_330ml_6pk", "price": 21}]}
     )
     assert response.status_code == 200
     result = response.json()

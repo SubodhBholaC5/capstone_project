@@ -14,29 +14,29 @@ def test_baseline_accounting_identity(catalog: Catalog) -> None:
     assert result.gross_profit_delta == 0
 
 
-@pytest.mark.parametrize("price", [8.5, 11.5])
+@pytest.mark.parametrize("price", [5, 20])
 def test_calibration_boundaries_are_inclusive(price: float, catalog: Catalog) -> None:
-    product = catalog.products[0]
-    assert (
-        simulate_scenario(Scenario(label="Boundary", product_id=product.product_id, price=price), product).status
-        == "accepted"
-    )
+    for product in catalog.products:
+        assert (
+            simulate_scenario(Scenario(label="Boundary", product_id=product.product_id, price=price), product).status
+            == "accepted"
+        )
 
 
-@pytest.mark.parametrize("price", [8.49, 11.51])
+@pytest.mark.parametrize("price", [4.99, 20.01])
 def test_extrapolation_refused(price: float, catalog: Catalog) -> None:
-    product = catalog.products[0]
-    result = simulate_scenario(Scenario(label="Outside", product_id=product.product_id, price=price), product)
-    assert result.status == "refused"
-    assert result.units is None
-    assert result.gross_profit is None
-    assert "extrapolation refused" in result.reason
+    for product in catalog.products:
+        result = simulate_scenario(Scenario(label="Outside", product_id=product.product_id, price=price), product)
+        assert result.status == "refused"
+        assert result.units is None
+        assert result.gross_profit is None
+        assert "extrapolation refused" in result.reason
 
 
 def test_comparison_retains_losses_and_is_reproducible(catalog: Catalog) -> None:
     product_id = catalog.products[0].product_id
     request = ComparisonRequest(
-        scenarios=[Scenario(label=str(price), product_id=product_id, price=price) for price in [9, 11, 15]]
+        scenarios=[Scenario(label=str(price), product_id=product_id, price=price) for price in [9, 11, 21]]
     )
     first = compare_scenarios(request, catalog, 200)
     second = compare_scenarios(request, catalog, 200)

@@ -29,4 +29,4 @@ The three result cards show revenue percentage change, profit amount change and 
 
 ## Example
 
-The app previews `demo_330ml_6pk` at prices `9` and `15` on opening. The first price produces a comparison with the baseline; the second is refused because it exceeds the supported range. Change either price and choose **Compare prices** to run another comparison.
+The app previews `demo_330ml_6pk` at prices `9` and `15` on opening. Both prices are within the configured $5–$20 demonstration range and are compared with the baseline. Change either price and choose **Compare prices** to run another comparison; prices outside $5–$20 are refused. This wider synthetic range does not establish real-world elasticity accuracy.
